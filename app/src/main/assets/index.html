@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero OBD</title>
+<style>
+:root{--bg:#0b0d10;--panel:#14181d;--panel2:#1b2027;--line:#262c33;--ink:#f2f4f6;--mute:#8a939d;--amber:#ff9f1c;--red:#e8251a;--redbg:#2a1113;--yel:#ffd84a;--yelbg:#2a2410;--green:#2ec27e;--greenbg:#0f2a1e;
+--f:"sans-serif-condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f)}
+body{display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--panel);font-size:14px;color:var(--mute);white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;background:#555}
+.chip.on i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.chip.on{color:var(--ink)}
+.chip.wait i{background:var(--yel);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+
+main{flex:1;overflow-y:auto;overflow-x:hidden}
+.vista{display:none;padding:14px 14px 24px}
+.vista.act{display:block}
+
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#0e1114;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--mute);position:relative;min-height:58px}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.act{color:var(--amber)}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:12px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:none;align-items:center;justify-content:center;padding:0 5px}
+.badge.ver{display:flex}
+
+.btn{border:0;border-radius:12px;padding:12px 18px;min-height:48px;font-size:16px;font-weight:700;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--amber);color:#1a1000}
+.btn.peligro{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4}
+.btn:focus-visible,nav button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.fila{display:flex;flex-wrap:wrap;gap:10px}
+.nota{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tablero OBD</h1>
+  <div class="chip" id="estado"><i></i><span>Desconectado</span></div>
+</header>
+
+<main>
+
+<!-- ============ TABLERO ============ -->
+<style>
+.aviso{display:none;align-items:center;gap:12px;background:var(--redbg);border:1px solid var(--red);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.aviso.ver{display:flex}
+.aviso svg{flex:none;width:34px;height:34px}
+.aviso b{display:block;font-size:17px;color:#ff6b5f}
+.aviso span{font-size:14px;color:#f3c6c2}
+.aviso button{margin-left:auto;flex:none;background:var(--red);border:0;border-radius:10px;color:#fff;font-weight:700;padding:10px 14px;min-height:44px}
+.tab{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"r v" "s s";gap:12px}
+.g{background:radial-gradient(circle at 50% 42%,#1d232b 0,#12161b 62%);border:1px solid var(--line);border-radius:18px;padding:6px;position:relative}
+.g svg{display:block;width:100%;height:auto}
+.g.off{opacity:.35}
+.g.alerta{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 0 18px rgba(232,37,26,.35)}
+.g .aguja{transition:transform .45s cubic-bezier(.3,1.4,.5,1);transform-box:view-box;transform-origin:100px 100px}
+#gR{grid-area:r}#gV{grid-area:v}
+.chicos{grid-area:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+.chicos .g{border-radius:14px}
+@media (orientation:landscape) and (min-width:640px){
+  .tab{grid-template-columns:1fr 1.25fr 1fr;grid-template-areas:"r s v";align-items:start}
+  .chicos{grid-template-columns:repeat(3,1fr)}
+  #gR svg,#gV svg{max-height:calc(100dvh - 190px);width:auto;max-width:100%;margin:0 auto}
+  #gR,#gV{position:sticky;top:0}
+  .aviso{padding:6px 10px;margin-bottom:8px}.aviso span{display:none}.aviso b{font-size:15px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  header{padding:4px 16px}header h1{font-size:17px}
+  .vista{padding:8px 10px 12px}
+  nav button{min-height:46px;padding:4px}nav button svg{width:20px;height:20px}
+}
+.demo-nota{text-align:center;margin-top:12px}
+</style>
+<section class="vista act" id="v-tablero">
+  <div class="aviso" id="aviso">
+    <svg viewBox="0 0 48 48"><path d="M8 30v-9l5-5h7l3-4h8v4h4l5 5v3h3v-3h3v14h-3v-3h-3v4l-4 4H16l-4-4H8z" fill="#ff9f1c"/><rect x="0" y="22" width="5" height="12" rx="1" fill="#ff9f1c"/></svg>
+    <div><b id="avisoT">Check engine encendido</b><span id="avisoS">El auto tiene fallas guardadas</span></div>
+    <button onclick="ir('fallas')">Ver fallas</button>
+  </div>
+  <div class="tab">
+    <div class="g" id="gR"></div>
+    <div class="g" id="gV"></div>
+    <div class="chicos" id="chicos"></div>
+  </div>
+  <p class="nota demo-nota" id="demoNota" hidden>Modo demo: los valores son simulados, no vienen de un auto.</p>
+</section>
+
+<!-- ============ FALLAS ============ -->
+<style>
+.resumen{border-radius:18px;padding:18px;margin-bottom:14px;background:var(--panel);border:1px solid var(--line)}
+.resumen h2{margin:0 0 2px;font-size:28px;line-height:1.1}
+.resumen p{margin:0 0 14px;color:var(--mute)}
+.resumen.mal{background:var(--redbg);border-color:var(--red)}
+.resumen.mal h2{color:#ff6b5f}
+.resumen.bien{background:var(--greenbg);border-color:var(--green)}
+.resumen.bien h2{color:var(--green)}
+.grupo{margin:22px 0 10px;font-size:15px;color:var(--mute);font-weight:700}
+.falla{border-radius:16px;padding:14px;margin-bottom:10px;border:2px solid var(--red);background:var(--redbg)}
+.falla.pend{border-color:var(--yel);background:var(--yelbg)}
+.falla.perm{border-color:#9b6bff;background:#1d1530}
+.falla .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cod{font-size:30px;font-weight:800;letter-spacing:1px;line-height:1}
+.falla .sis{font-size:13px;color:var(--mute);margin-left:auto;text-align:right}
+.falla h3{margin:8px 0 8px;font-size:18px;line-height:1.25}
+.grav{display:inline-block;border-radius:8px;padding:5px 10px;font-size:14px;font-weight:700}
+.grav.g{background:var(--red);color:#fff}
+.grav.m{background:var(--amber);color:#1a1000}
+.grav.l{background:#3a4250;color:var(--ink)}
+.falla .hacer{margin:8px 0 0;font-size:15px;color:#d8dde2}
+.vacio{color:var(--mute);font-size:15px;padding:4px 2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.modal.ver{display:flex}
+.modal div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:420px}
+.modal h3{margin:0 0 8px;font-size:22px}
+.modal p{margin:0 0 16px;color:#c9cfd5}
+</style>
+<section class="vista" id="v-fallas">
+  <div class="resumen" id="resumen">
+    <h2 id="resT">Fallas sin leer</h2>
+    <p id="resS">Conectate al auto y tocá "Leer fallas".</p>
+    <div class="fila">
+      <button class="btn pri" id="bLeer" onclick="leerFallas()">Leer fallas</button>
+      <button class="btn" id="bBorrar" onclick="abrirBorrar()">Borrar fallas</button>
+    </div>
+  </div>
+  <div id="listaFallas"></div>
+</section>
+<div class="modal" id="modal">
+  <div>
+    <h3>¿Borrar las fallas?</h3>
+    <p>Esto apaga el check engine y borra la memoria de fallas, pero <b>no arregla nada</b>: si el problema sigue, la falla vuelve a aparecer. Hacelo con el motor apagado y el contacto puesto.</p>
+    <div class="fila"><button class="btn peligro" onclick="borrarFallas()">Sí, borrar</button><button class="btn" onclick="cerrarModal()">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- ============ DATOS ============ -->
+<style>
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.info div{background:var(--panel);border-radius:14px;padding:12px}
+.info small{display:block;color:var(--mute);font-size:13px}
+.info b{font-size:17px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+td{padding:12px 4px;border-bottom:1px solid var(--line);font-size:16px}
+td:last-child{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.rojo{color:#ff6b5f}
+</style>
+<section class="vista" id="v-datos">
+  <div class="info">
+    <div><small>Adaptador</small><b id="iAd">—</b></div>
+    <div><small>Protocolo</small><b id="iPr">—</b></div>
+    <div><small>Datos que da este auto</small><b id="iNum">—</b></div>
+  </div>
+  <table><tbody id="tDatos"><tr><td class="nota">Conectate para ver los datos en vivo.</td><td></td></tr></tbody></table>
+</section>
+
+<!-- ============ CONEXION ============ -->
+<style>
+.pasos{background:var(--panel);border-radius:16px;padding:14px 16px 14px 34px;margin:0 0 16px;color:#c9cfd5}
+.pasos li{margin:4px 0}
+.disp{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.disp b{display:block}
+.disp small{color:var(--mute)}
+.disp .btn{margin-left:auto;flex:none}
+.msg{border-radius:12px;padding:12px 14px;margin:12px 0;background:var(--panel2);display:none}
+.msg.ver{display:block}
+.msg.error{background:var(--redbg);color:#ffb3ad;border:1px solid var(--red)}
+details{margin-top:20px}
+summary{color:var(--mute);cursor:pointer;padding:8px 0}
+pre{background:#07090b;border-radius:12px;padding:12px;font-size:12px;max-height:240px;overflow:auto;color:#9fb3c8;white-space:pre-wrap}
+</style>
+<section class="vista" id="v-conexion">
+  <ol class="pasos">
+    <li>Enchufá el sensor en el conector OBD2 (abajo del volante).</li>
+    <li>Poné el contacto o arrancá el motor.</li>
+    <li>Emparejalo en Ajustes → Bluetooth del celular (PIN 1234 o 0000).</li>
+    <li>Tocá "Buscar sensor" y elegilo.</li>
+  </ol>
+  <div class="fila">
+    <button class="btn pri" onclick="buscar()">Buscar sensor</button>
+    <button class="btn" id="bDemo" onclick="modoDemo()">Probar modo demo</button>
+    <button class="btn" id="bDesc" onclick="desconectar()" hidden>Desconectar</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="listaDisp" style="margin-top:14px"></div>
+  <details><summary>Registro de comandos</summary><pre id="log"></pre></details>
+</section>
+
+</main>
+
+<nav>
+  <button class="act" data-v="tablero" onclick="ir('tablero')"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>Tablero</button>
+  <button data-v="fallas" onclick="ir('fallas')"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Fallas<span class="badge" id="badge">0</span></button>
+  <button data-v="datos" onclick="ir('datos')"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Datos</button>
+  <button data-v="conexion" onclick="ir('conexion')"><svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>Conexión</button>
+</nav>
+
+<script src="obd.js"></script>
+</body>
+</html>
